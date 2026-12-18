@@ -43,12 +43,21 @@ class InMemoryStorage:
 
 class S3Storage:
     def __init__(self, endpoint_url: str | None, access_key: str | None, secret_key: str | None,
-                 bucket: str, region: str = "us-east-1"):
+                 bucket: str, region: str = "us-east-1", public_endpoint_url: str | None = None):
+        self._bucket = bucket
+        self._client = self._make_client(endpoint_url, access_key, secret_key, region)
+        # Presigned URL отдаётся браузеру, поэтому подписывается адресом, доступным снаружи
+        # (внутри docker-сети S3 виден как http://s3:9090, а браузеру нужен http://localhost:9090).
+        public = public_endpoint_url or endpoint_url
+        self._presigner = (self._client if public == endpoint_url
+                           else self._make_client(public, access_key, secret_key, region))
+
+    @staticmethod
+    def _make_client(endpoint_url, access_key, secret_key, region):
         import boto3
         from botocore.config import Config
 
-        self._bucket = bucket
-        self._client = boto3.client(
+        return boto3.client(
             "s3", endpoint_url=endpoint_url, aws_access_key_id=access_key,
             aws_secret_access_key=secret_key, region_name=region,
             config=Config(signature_version="s3v4", s3={"addressing_style": "path"},
@@ -85,7 +94,7 @@ class S3Storage:
             raise StorageUnavailable() from exc
 
     def presigned_url(self, key: str, expires_seconds: int = 3600) -> str:
-        return self._client.generate_presigned_url(
+        return self._presigner.generate_presigned_url(
             "get_object", Params={"Bucket": self._bucket, "Key": key}, ExpiresIn=expires_seconds
         )
 
@@ -97,3 +106,23 @@ class S3Storage:
             self._client.head_bucket(Bucket=self._bucket)
         except ClientError:
             self._client.create_bucket(Bucket=self._bucket)
+
+
+class UnconfiguredStorage:
+    """S3 не настроен: любая операция даёт 503 (TB-03 §5.2)."""
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        raise StorageUnavailable()
+
+    def get(self, key: str) -> bytes:
+        raise StorageUnavailable()
+
+    def presigned_url(self, key: str, expires_seconds: int = 3600) -> str:
+        raise StorageUnavailable()
+
+
+def build_storage(settings) -> BlobStorage:
+    if not settings.s3_endpoint_url:
+        return UnconfiguredStorage()
+    return S3Storage(settings.s3_endpoint_url, settings.s3_access_key, settings.s3_secret_key,
+                     settings.s3_bucket, settings.s3_region, settings.s3_public_url)

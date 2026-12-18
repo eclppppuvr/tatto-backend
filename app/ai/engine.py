@@ -29,5 +29,9 @@ class AIEngine(Protocol):
         """Эскиз на манекен/часть тела (TB-05)."""
 
 
+class InvalidImageError(ValueError):
+    """Файл не удалось прочитать как изображение или оно не подходит по размеру."""
+
+
 class EngineNotAvailable(Exception):
     """Запрошенная операция не поддерживается выбранным движком."""

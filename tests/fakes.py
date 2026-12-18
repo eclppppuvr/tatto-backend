@@ -111,3 +111,31 @@ class RecordingDispatcher:
         if self.fail:
             raise ConnectionError("broker down")
         self.dispatched.append(job)
+
+
+class FakeSketchStore:
+    """In-memory SketchRepo с add/get/list (для TB-03)."""
+
+    def __init__(self, fail_add=0):
+        self.docs = {}
+        self.add_calls = 0
+        self.fail_add = fail_add          # сколько первых вызовов add() должны упасть
+
+    def add(self, sketch):
+        from app.domain.errors import SketchStoreUnavailable
+        self.add_calls += 1
+        if self.fail_add > 0:
+            self.fail_add -= 1
+            raise SketchStoreUnavailable()
+        self.docs.setdefault(sketch.id, sketch)   # идемпотентно, как в MongoSketchRepo
+
+    def get(self, sketch_id):
+        return self.docs.get(sketch_id)
+
+    def list_by_user(self, user_id, page, limit):
+        mine = sorted((s for s in self.docs.values() if s.user_id == user_id and s.status == "active"),
+                      key=lambda s: s.created_at, reverse=True)
+        from app.domain.entities import SketchSummary
+        items = [SketchSummary(s.id, s.title, s.source, s.thumbnail, s.created_at)
+                 for s in mine[(page - 1) * limit:page * limit]]
+        return items, len(mine)

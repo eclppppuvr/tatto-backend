@@ -21,8 +21,11 @@ class Settings:
     s3_endpoint_url: str | None = None     # MinIO/S3
     s3_access_key: str | None = None
     s3_secret_key: str | None = None
+    s3_public_url: str | None = None       # адрес S3 для браузера (presigned URL); по умолчанию = s3_endpoint_url
     s3_bucket: str = "tattoo"
     s3_region: str = "us-east-1"
+    mongo_url: str | None = None
+    mongo_db: str = "tattoo"
     ai_engine: str = "stub"
     job_time_limit_seconds: int = 120      # hard-limit AI-обработки (БТ)
     job_max_retries: int = 3               # TB-03 §5.1
@@ -54,8 +57,11 @@ class Settings:
             s3_endpoint_url=os.environ.get("S3_URL") or None,
             s3_access_key=os.environ.get("S3_ACCESS_KEY") or None,
             s3_secret_key=os.environ.get("S3_SECRET_KEY") or None,
+            s3_public_url=os.environ.get("S3_PUBLIC_URL") or None,
             s3_bucket=os.environ.get("S3_BUCKET", "tattoo"),
             s3_region=os.environ.get("S3_REGION", "us-east-1"),
+            mongo_url=os.environ.get("MONGO_URL") or None,
+            mongo_db=os.environ.get("MONGO_DB", "tattoo"),
             ai_engine=os.environ.get("AI_ENGINE", "stub"),
             job_time_limit_seconds=int(os.environ.get("JOB_TIME_LIMIT_SECONDS", 120)),
             job_max_retries=int(os.environ.get("JOB_MAX_RETRIES", 3)),

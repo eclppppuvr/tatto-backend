@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..domain.errors import InvalidAccessToken
 from ..security import decode_access_token
 from ..services.auth import AuthService
-from ..services.sketches import EmptySketchRepo
+from ..services.sketches import SketchService
 from ..services.users import UserService
 from ..db.repos import SqlJobRepo, SqlProfileRepo, SqlRefreshTokenRepo, SqlUserRepo
 from ..services.jobs import JobService
@@ -37,13 +37,17 @@ def get_auth_service(request: Request, session: Session = Depends(get_session)) 
                        state.settings, state.limiter)
 
 
-def get_user_service(session: Session = Depends(get_session)) -> UserService:
-    # TB-03/TB-04: заменить EmptySketchRepo на реализацию поверх MongoDB.
-    return UserService(SqlUserRepo(session), SqlProfileRepo(session), EmptySketchRepo())
+def get_user_service(request: Request, session: Session = Depends(get_session)) -> UserService:
+    return UserService(SqlUserRepo(session), SqlProfileRepo(session), request.app.state.sketches)
 
 
 def get_job_service(request: Request, session: Session = Depends(get_session)) -> JobService:
     return JobService(SqlJobRepo(session), request.app.state.dispatcher, commit=session.commit)
+
+
+def get_sketch_service(request: Request, jobs: JobService = Depends(get_job_service)) -> SketchService:
+    state = request.app.state
+    return SketchService(state.sketches, state.storage, jobs)
 
 
 def current_user_id(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> UUID:

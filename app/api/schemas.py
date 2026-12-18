@@ -107,3 +107,38 @@ class JobOut(BaseModel):
     error_message: str | None
     created_at: datetime
     finished_at: datetime | None
+
+
+class ExtractAccepted(BaseModel):
+    job_id: UUID
+    status: JobStatus
+
+
+class SketchFullS3(BaseModel):
+    result_png: str
+    thumbnail: str
+
+
+class SketchMeta(BaseModel):
+    width: int
+    height: int
+    model: str
+    latency_ms: int
+
+
+class SketchUrls(BaseModel):
+    result_png: str
+    thumbnail: str
+
+
+class SketchDetail(BaseModel):
+    id: str
+    user_id: UUID
+    source: str
+    title: str | None
+    status: str
+    s3: SketchFullS3
+    meta: SketchMeta
+    created_at: datetime
+    # Дополнение к контракту ТЗ: presigned-ссылки для превью/скачивания (null, если S3 недоступен)
+    urls: SketchUrls | None = None

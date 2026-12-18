@@ -85,3 +85,20 @@ class Job:
     updated_at: datetime
     started_at: datetime | None = None
     finished_at: datetime | None = None
+
+
+@dataclass
+class Sketch:
+    """Эскиз (коллекция sketches в MongoDB). id имеет вид sk_<24 hex>."""
+    id: str
+    user_id: UUID
+    source: str                 # extract | generation
+    title: str | None
+    status: str                 # active | deleted
+    result_png: str             # S3-ключ
+    thumbnail: str              # S3-ключ
+    width: int
+    height: int
+    model: str
+    latency_ms: int
+    created_at: datetime

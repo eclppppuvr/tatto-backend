@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
-from .entities import Job, Profile, RefreshToken, SketchSummary, User
+from .entities import Job, Profile, RefreshToken, Sketch, SketchSummary, User
 
 
 class UserRepo(Protocol):
@@ -27,6 +27,11 @@ class RefreshTokenRepo(Protocol):
 
 
 class SketchRepo(Protocol):
+    def add(self, sketch: Sketch) -> None:
+        """Идемпотентно: повторная вставка того же id не ошибка (повтор задачи)."""
+
+    def get(self, sketch_id: str) -> Sketch | None: ...
+
     def list_by_user(self, user_id: UUID, page: int, limit: int) -> tuple[list[SketchSummary], int]: ...
 
 

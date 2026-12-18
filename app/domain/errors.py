@@ -66,6 +66,41 @@ class StorageUnavailable(AppError):
     message = "Хранилище временно недоступно"
 
 
+class SketchNotFound(AppError):
+    status_code = 404
+    message = "Эскиз не найден или удалён"
+
+
+class SketchForbidden(AppError):
+    status_code = 403
+    message = "Эскиз не принадлежит пользователю"
+
+
+class SketchStoreUnavailable(AppError):
+    status_code = 503
+    message = "Хранилище эскизов временно недоступно"
+
+
+class NoFileUploaded(AppError):
+    status_code = 400
+    message = "Файл не загружен"
+
+
+class PayloadTooLarge(AppError):
+    status_code = 413
+    message = "Файл превышает 10 MB"
+
+
+class UnsupportedMediaType(AppError):
+    status_code = 415
+    message = "Неподдерживаемый формат (только JPEG/PNG)"
+
+
+class ValidationFailed(AppError):
+    status_code = 422
+    message = "Ошибка валидации"
+
+
 # --- Ошибки обработки задач (не HTTP): их разбирает JobRunner ---
 
 class JobFailure(Exception):
