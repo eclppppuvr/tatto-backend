@@ -66,6 +66,15 @@ services:
       redis: {condition: service_healthy}
       mongo: {condition: service_healthy}
 
+  worker-gpu:
+    build: .
+    command: celery -A app.worker.main:celery worker -Q gpu -l info
+    environment: *app-env
+    depends_on:
+      api: {condition: service_started}
+      redis: {condition: service_healthy}
+      mongo: {condition: service_healthy}
+
 volumes:
   pgdata:
   mongodata:

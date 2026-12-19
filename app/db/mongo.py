@@ -5,7 +5,7 @@ import logging
 from uuid import UUID
 
 from ..config import Settings
-from ..domain.entities import Sketch, SketchSummary
+from ..domain.entities import Sketch, SketchSummary, TryOn, TryOnParams, TryOnSummary
 from ..domain.errors import SketchStoreUnavailable
 from ..services.sketches import EmptySketchRepo
 
@@ -47,6 +47,59 @@ def _from_doc(d: dict) -> Sketch:
     )
 
 
+TRYON_PREFIX = "ty_"
+
+
+def _tryon_oid(value: str):
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    if not value.startswith(TRYON_PREFIX):
+        return None
+    try:
+        return ObjectId(value[len(TRYON_PREFIX):])
+    except (InvalidId, TypeError):
+        return None
+
+
+def _tryon_to_doc(t: TryOn) -> dict:
+    return {"_id": _tryon_oid(t.id), "user_id": str(t.user_id), "sketch_id": t.sketch_id,
+            "body_part": t.body_part, "params": t.params.__dict__, "status": t.status,
+            "s3": {"result_png": t.result_png, "mask_png": t.mask_png, "thumbnail": t.thumbnail},
+            "meta": {"model": t.model, "pose_confidence": t.pose_confidence, "latency_ms": t.latency_ms},
+            "created_at": t.created_at}
+
+
+def _tryon_from_doc(d: dict) -> TryOn:
+    return TryOn(TRYON_PREFIX + str(d["_id"]), UUID(d["user_id"]), d["sketch_id"], d["body_part"],
+                 TryOnParams(**d["params"]), d.get("status", "active"), d["s3"]["result_png"],
+                 d["s3"]["mask_png"], d["s3"]["thumbnail"], d["meta"]["model"],
+                 d["meta"]["pose_confidence"], d["meta"]["latency_ms"], d["created_at"])
+
+
+class MongoTryOnRepo:
+    def __init__(self, collection): self._c = collection
+    def ensure_indexes(self):
+        self._c.create_index([("user_id", 1), ("created_at", -1)])
+        self._c.create_index([("sketch_id", 1)])
+    def add(self, item: TryOn):
+        from pymongo.errors import DuplicateKeyError, PyMongoError
+        try: self._c.insert_one(_tryon_to_doc(item))
+        except DuplicateKeyError: pass
+        except PyMongoError as exc: raise SketchStoreUnavailable() from exc
+    def get(self, tryon_id: str):
+        from pymongo.errors import PyMongoError
+        try: doc = self._c.find_one({"_id": _tryon_oid(tryon_id)})
+        except PyMongoError as exc: raise SketchStoreUnavailable() from exc
+        return _tryon_from_doc(doc) if doc else None
+    def list_by_user(self, user_id: UUID, page: int, limit: int):
+        query = {"user_id": str(user_id), "status": "active"}
+        try:
+            total = self._c.count_documents(query)
+            docs = self._c.find(query).sort("created_at", -1).skip((page - 1) * limit).limit(limit)
+            items = [TryOnSummary(TRYON_PREFIX + str(d["_id"]), d["sketch_id"], d["body_part"], d["s3"]["thumbnail"], d["created_at"]) for d in docs]
+            return items, total
+        except Exception as exc:
+            raise SketchStoreUnavailable() from exc
 class MongoSketchRepo:
     def __init__(self, collection):
         self._c = collection
@@ -92,8 +145,21 @@ class MongoSketchRepo:
         return items, total
 
 
+def build_tryon_repo(settings: Settings):
+    if not settings.mongo_url:
+        from ..services.tryon import EmptyTryOnRepo
+        return EmptyTryOnRepo()
+    from pymongo import MongoClient
+    client = MongoClient(settings.mongo_url, tz_aware=True, serverSelectionTimeoutMS=2000)
+    return MongoTryOnRepo(client[settings.mongo_db]["tryons"])
 def build_sketch_repo(settings: Settings):
-    """Без MONGO_URL остаётся заглушка (история пуста, сохранение эскизов недоступно)."""
+    if not settings.mongo_url:
+        return EmptySketchRepo()
+    from pymongo import MongoClient
+    client = MongoClient(settings.mongo_url, tz_aware=True, serverSelectionTimeoutMS=2000)
+    return MongoSketchRepo(client[settings.mongo_db]["sketches"])
+
+
     if not settings.mongo_url:
         return EmptySketchRepo()
     from pymongo import MongoClient

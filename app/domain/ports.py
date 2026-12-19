@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
-from .entities import Job, Profile, RefreshToken, Sketch, SketchSummary, User
+from .entities import Job, Profile, RefreshToken, Sketch, SketchSummary, TryOn, TryOnSummary, User
 
 
 class UserRepo(Protocol):
@@ -35,9 +35,17 @@ class SketchRepo(Protocol):
     def list_by_user(self, user_id: UUID, page: int, limit: int) -> tuple[list[SketchSummary], int]: ...
 
 
+class TryOnRepo(Protocol):
+    def add(self, tryon: TryOn) -> None: ...
+    def get(self, tryon_id: str) -> TryOn | None: ...
+    def list_by_user(self, user_id: UUID, page: int, limit: int) -> tuple[list[TryOnSummary], int]: ...
+
+
 class PasswordHasher(Protocol):
     def hash(self, password: str) -> str: ...
     def verify(self, password: str, hashed: str) -> bool: ...
+
+
 
 
 class JobRepo(Protocol):

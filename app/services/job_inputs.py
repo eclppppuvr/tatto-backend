@@ -34,6 +34,44 @@ def decode_extract_input(input_ref: str) -> ExtractInput:
         raise JobFailure("Некорректные входные данные задачи", "invalid_input") from None
 
 
+TRYON_BODY_PARTS = ("arm", "leg", "back", "chest", "shoulder", "calf", "wrist", "neck")
+
+
+@dataclass(frozen=True)
+class TryOnInput:
+    sketch_id: str
+    body_part: str
+    params: dict[str, float]
+
+
+def encode_tryon_input(value: TryOnInput) -> str:
+    return json.dumps({"sketch_id": value.sketch_id, "body_part": value.body_part, "params": value.params})
+
+
+def decode_tryon_input(input_ref: str) -> TryOnInput:
+    try:
+        data = json.loads(input_ref)
+        sketch_id, body_part, params = data["sketch_id"], data["body_part"], data.get("params", {})
+        limits = {"scale": (0.1, 5), "rotation": (-180, 180), "opacity": (0, 1),
+                  "offset_x": (-100, 100), "offset_y": (-100, 100)}
+        import re
+        if (not isinstance(sketch_id, str) or not re.fullmatch(r"sk_[0-9a-f]{24}", sketch_id) or
+                body_part not in TRYON_BODY_PARTS or not isinstance(params, dict)):
+            raise ValueError
+        normalized = {key: float(params.get(key, 1.0 if key in ("scale", "opacity") else 0.0))
+                      for key in limits}
+        if any(not low <= value <= high for value, (low, high) in
+               ((normalized[key], limits[key]) for key in limits)):
+            raise ValueError
+        return TryOnInput(sketch_id, body_part, normalized)
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+        raise JobFailure("Некорректные входные данные задачи", "invalid_input") from None
+
+
+def tryon_id_for_job(job_id: UUID) -> str:
+    return "ty_" + job_id.hex[:24]
+
+
 @dataclass(frozen=True)
 class GenerationInput:
     prompt: str

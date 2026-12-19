@@ -57,6 +57,39 @@ class JobType(str, Enum):
     GENERATE_DESIGN = "generate_design"
     TRY_ON = "try_on"
 
+@dataclass(frozen=True)
+class TryOnParams:
+    scale: float = 1.0
+    rotation: float = 0.0
+    opacity: float = 1.0
+    offset_x: float = 0.0
+    offset_y: float = 0.0
+
+
+@dataclass
+class TryOn:
+    id: str
+    user_id: UUID
+    sketch_id: str
+    body_part: str
+    params: TryOnParams
+    status: str
+    result_png: str
+    mask_png: str
+    thumbnail: str
+    model: str
+    pose_confidence: float
+    latency_ms: int
+    created_at: datetime
+
+
+@dataclass
+class TryOnSummary:
+    id: str
+    sketch_id: str
+    body_part: str
+    thumbnail: str
+    created_at: datetime
 
 class JobStatus(str, Enum):
     PENDING = "pending"

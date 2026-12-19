@@ -12,6 +12,7 @@ from ..security import decode_access_token
 from ..services.auth import AuthService
 from ..services.sketches import SketchService
 from ..services.users import UserService
+from ..services.tryon import TryOnService
 from ..db.repos import SqlJobRepo, SqlProfileRepo, SqlRefreshTokenRepo, SqlUserRepo
 from ..services.jobs import JobService
 
@@ -50,10 +51,15 @@ def get_sketch_service(request: Request, jobs: JobService = Depends(get_job_serv
     return SketchService(state.sketches, state.storage, jobs)
 
 
+def get_tryon_service(request: Request, jobs: JobService = Depends(get_job_service)) -> TryOnService:
+    state = request.app.state
+    return TryOnService(state.tryons, state.sketches, state.storage, jobs)
 def current_user_id(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> UUID:
     if creds is None:
         raise InvalidAccessToken()
     return decode_access_token(creds.credentials, request.app.state.settings.jwt_secret).user_id
+
+
 
 
 def client_ip(request: Request) -> str:

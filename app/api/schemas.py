@@ -76,6 +76,65 @@ class ProfileUpdate(BaseModel):
     preferences: dict[str, Any] | None = None
 
 
+class TryOnParamsRequest(BaseModel):
+    scale: float = Field(1.0, ge=0.1, le=5.0)
+    rotation: float = Field(0.0, ge=-180, le=180)
+    opacity: float = Field(1.0, ge=0, le=1)
+    offset_x: float = Field(0.0, ge=-100, le=100)
+    offset_y: float = Field(0.0, ge=-100, le=100)
+
+
+class TryOnRequest(BaseModel):
+    sketch_id: str
+    body_part: Literal["arm", "leg", "back", "chest", "shoulder", "calf", "wrist", "neck"]
+    params: TryOnParamsRequest = TryOnParamsRequest()
+
+
+class TryOnAccepted(BaseModel):
+    job_id: UUID
+    status: JobStatus
+
+
+class TryOnS3(BaseModel):
+    result_png: str
+    mask_png: str
+    thumbnail: str
+
+
+class TryOnMeta(BaseModel):
+    model: str
+    pose_confidence: float
+    latency_ms: int
+
+
+class TryOnDetail(BaseModel):
+    id: str
+    user_id: UUID
+    sketch_id: str
+    body_part: str
+    params: TryOnParamsRequest
+    status: str
+    s3: TryOnS3
+    meta: TryOnMeta
+    created_at: datetime
+    urls: dict[str, str] | None = None
+
+
+class TryOnItem(BaseModel):
+    id: str
+    sketch_id: str
+    body_part: str
+    thumbnail: str
+    created_at: datetime
+
+
+class TryOnPage(BaseModel):
+    items: list[TryOnItem]
+    total: int
+    page: int
+    limit: int
+
+
 class SketchS3(BaseModel):
     thumbnail: str | None
 

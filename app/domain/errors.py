@@ -81,9 +81,21 @@ class SketchStoreUnavailable(AppError):
     message = "Хранилище эскизов временно недоступно"
 
 
+class TryOnNotFound(AppError):
+    status_code = 404
+    message = "Try-on не найден или удалён"
+
+
+class TryOnForbidden(AppError):
+    status_code = 403
+    message = "Try-on не принадлежит пользователю"
+
+
 class NoFileUploaded(AppError):
     status_code = 400
     message = "Файл не загружен"
+
+
 
 
 class PayloadTooLarge(AppError):

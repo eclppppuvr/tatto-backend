@@ -25,9 +25,25 @@ def sketch_key(sketch_id: str, *, thumbnail: bool = False) -> str:
     return f"sketches/{sketch_id}_thumb.jpg" if thumbnail else f"sketches/{sketch_id}.png"
 
 
+def tryon_key(tryon_id: str, *, mask: bool = False, thumbnail: bool = False) -> str:
+    suffix = "_mask.png" if mask else "_thumb.jpg" if thumbnail else ".png"
+    return f"tryons/{tryon_id}{suffix}"
 class InMemoryStorage:
     def __init__(self):
         self.objects: dict[str, tuple[bytes, str]] = {}
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        if key in self.objects:
+            raise KeyExists(key)
+        self.objects[key] = (data, content_type)
+
+    def get(self, key: str) -> bytes:
+        return self.objects[key][0]
+
+    def presigned_url(self, key: str, expires_seconds: int = 3600) -> str:
+        return f"memory://{key}?expires={expires_seconds}"
+
+
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         if key in self.objects:

@@ -8,15 +8,17 @@ from __future__ import annotations
 
 from ..ai.engine import AIEngine
 from ..domain.entities import JobType
-from ..domain.ports import SketchRepo
+from ..domain.ports import SketchRepo, TryOnRepo
+from ..services.tryon_worker import TryOnHandler
 from ..services.extract import ExtractHandler
 from ..services.generation import GenerationHandler
 from ..services.runner import JobHandler
 from ..storage import BlobStorage
 
 
-def build_handlers(engine: AIEngine, storage: BlobStorage, sketches: SketchRepo) -> dict[JobType, JobHandler]:
+def build_handlers(engine: AIEngine, storage: BlobStorage, sketches: SketchRepo, tryons: TryOnRepo) -> dict[JobType, JobHandler]:
     return {
         JobType.EXTRACT_SKETCH: ExtractHandler(engine, storage, sketches),
         JobType.GENERATE_DESIGN: GenerationHandler(engine, storage, sketches),
+        JobType.TRY_ON: TryOnHandler(engine, storage, sketches, tryons),
     }
