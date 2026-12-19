@@ -66,4 +66,10 @@ curl.exe -X POST http://localhost:8000/v1/sketches/extract -H "Authorization: Be
   -F "file=@photo.jpg" -F "title=Мой эскиз"          # -> {"job_id": "...", "status": "pending"}
 Invoke-RestMethod -Uri http://localhost:8000/v1/jobs/<job_id> -Headers $h   # статус и output_ref = id эскиза
 Invoke-RestMethod -Uri http://localhost:8000/v1/sketches/<sketch_id> -Headers $h
+
+# История эскизов текущего пользователя (пагинация: page и limit)
+Invoke-RestMethod -Uri 'http://localhost:8000/v1/users/me/sketches?page=1&limit=20' -Headers $h
+
+# /v1/jobs/ и /v1/sketches/ без идентификатора не являются collection-маршрутами.
+# Для задачи используйте /v1/jobs/<job_id>, для списка эскизов — /v1/users/me/sketches.
 ```

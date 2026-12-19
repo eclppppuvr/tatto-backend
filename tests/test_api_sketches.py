@@ -122,12 +122,14 @@ class SketchApiTests(unittest.TestCase):
     def test_history_uses_real_sketch_store(self):
         self.add_sketch(self.alice, SID, "Первый")
         self.add_sketch(self.bob, "sk_" + "b" * 24, "Чужой")
-        r = self.client.get("/v1/users/me/sketches", headers=self.auth(self.alice))
+        r = self.client.get("/v1/users/me/sketches?page=1&limit=1", headers=self.auth(self.alice))
+        self.assertEqual(r.status_code, 200, r.text)
         body = r.json()
-        self.assertEqual((body["total"], len(body["items"])), (1, 1))
+        self.assertEqual((body["total"], len(body["items"]), body["page"], body["limit"]), (1, 1, 1, 1))
         item = body["items"][0]
         self.assertEqual((item["id"], item["title"], item["source"]), (SID, "Первый", "extract"))
         self.assertEqual(item["s3"], {"thumbnail": f"sketches/{SID}_thumb.jpg"})
+        self.assertEqual(self.client.get("/v1/users/me/sketches").status_code, 401)
 
 
 if __name__ == "__main__":

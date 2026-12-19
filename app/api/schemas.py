@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
+from ..ai.engine import DESIGN_STYLES
 from ..domain.entities import JobStatus, Role
 
 
@@ -109,6 +110,23 @@ class JobOut(BaseModel):
     finished_at: datetime | None
 
 
+class GenerationRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=500)
+    style: Literal["minimalism", "old_school", "realism", "geometry", "japanese", "custom"]
+    custom_style: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_custom_style(self):
+        if (self.style == "custom") != (self.custom_style is not None):
+            raise ValueError("custom_style обязателен только для custom")
+        return self
+
+
+class GenerationAccepted(BaseModel):
+    job_id: UUID
+    status: JobStatus
+
+
 class ExtractAccepted(BaseModel):
     job_id: UUID
     status: JobStatus
@@ -139,6 +157,7 @@ class SketchDetail(BaseModel):
     status: str
     s3: SketchFullS3
     meta: SketchMeta
+    generation: dict[str, str | None] | None = None
     created_at: datetime
     # Дополнение к контракту ТЗ: presigned-ссылки для превью/скачивания (null, если S3 недоступен)
     urls: SketchUrls | None = None

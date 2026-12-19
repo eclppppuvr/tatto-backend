@@ -8,7 +8,7 @@ from ..domain.entities import Job, JobType, Sketch, SketchSummary
 from ..domain.errors import SketchForbidden, SketchNotFound, SketchStoreUnavailable, StorageUnavailable
 from ..domain.ports import SketchRepo
 from ..storage import BlobStorage, raw_key
-from .job_inputs import ExtractInput, encode_extract_input
+from .job_inputs import ExtractInput, GenerationInput, encode_extract_input, encode_generation_input
 from .jobs import JobService
 from .uploads import ValidatedUpload
 
@@ -41,6 +41,11 @@ class SketchService:
         self._storage.put(key, upload.data, upload.content_type)
         return self._jobs.submit(user_id, JobType.EXTRACT_SKETCH,
                                  encode_extract_input(ExtractInput(key, upload.title)))
+
+    def start_generation(self, user_id: UUID, prompt: str, style: str, custom_style: str | None) -> Job:
+        value = GenerationInput(prompt, style, custom_style)
+        encode_generation_input(value)
+        return self._jobs.submit(user_id, JobType.GENERATE_DESIGN, encode_generation_input(value))
 
     def get_for_user(self, user_id: UUID, sketch_id: str) -> Sketch:
         if not SKETCH_ID_RE.match(sketch_id):

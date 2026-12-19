@@ -102,3 +102,6 @@ class Sketch:
     model: str
     latency_ms: int
     created_at: datetime
+    prompt: str | None = None
+    style: str | None = None
+    custom_style: str | None = None

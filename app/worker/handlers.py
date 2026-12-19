@@ -10,6 +10,7 @@ from ..ai.engine import AIEngine
 from ..domain.entities import JobType
 from ..domain.ports import SketchRepo
 from ..services.extract import ExtractHandler
+from ..services.generation import GenerationHandler
 from ..services.runner import JobHandler
 from ..storage import BlobStorage
 
@@ -17,4 +18,5 @@ from ..storage import BlobStorage
 def build_handlers(engine: AIEngine, storage: BlobStorage, sketches: SketchRepo) -> dict[JobType, JobHandler]:
     return {
         JobType.EXTRACT_SKETCH: ExtractHandler(engine, storage, sketches),
+        JobType.GENERATE_DESIGN: GenerationHandler(engine, storage, sketches),
     }

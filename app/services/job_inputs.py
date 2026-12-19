@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from uuid import UUID
 
+from ..ai.engine import DESIGN_STYLES
 from ..domain.errors import JobFailure
 
 
@@ -30,6 +31,32 @@ def decode_extract_input(input_ref: str) -> ExtractInput:
             raise ValueError
         return ExtractInput(raw_key, title)
     except (ValueError, KeyError, TypeError):
+        raise JobFailure("Некорректные входные данные задачи", "invalid_input") from None
+
+
+@dataclass(frozen=True)
+class GenerationInput:
+    prompt: str
+    style: str
+    custom_style: str | None = None
+
+
+def encode_generation_input(value: GenerationInput) -> str:
+    return json.dumps({"prompt": value.prompt, "style": value.style, "custom_style": value.custom_style},
+                      ensure_ascii=False)
+
+
+def decode_generation_input(input_ref: str) -> GenerationInput:
+    try:
+        data = json.loads(input_ref)
+        prompt, style, custom_style = data["prompt"], data["style"], data.get("custom_style")
+        if (not isinstance(prompt, str) or not 1 <= len(prompt) <= 500 or
+                not isinstance(style, str) or style not in DESIGN_STYLES or
+                not (custom_style is None or isinstance(custom_style, str) and 1 <= len(custom_style) <= 100) or
+                (style == "custom") != (custom_style is not None)):
+            raise ValueError
+        return GenerationInput(prompt, style, custom_style)
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
         raise JobFailure("Некорректные входные данные задачи", "invalid_input") from None
 
 

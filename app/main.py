@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(users.router, prefix="/v1")
     app.include_router(jobs.router, prefix="/v1")
     app.include_router(sketches.router, prefix="/v1")
+    app.include_router(sketches.generation_router, prefix="/v1")
     app.include_router(ws.router, prefix="/v1")
 
     @app.get("/health", tags=["service"])

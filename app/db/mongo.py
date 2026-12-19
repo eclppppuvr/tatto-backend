@@ -31,6 +31,7 @@ def _to_doc(s: Sketch) -> dict:
         "_id": _oid(s.id), "user_id": str(s.user_id), "source": s.source, "title": s.title,
         "status": s.status, "s3": {"result_png": s.result_png, "thumbnail": s.thumbnail},
         "meta": {"width": s.width, "height": s.height, "model": s.model, "latency_ms": s.latency_ms},
+        "generation": {"prompt": s.prompt, "style": s.style, "custom_style": s.custom_style} if s.source == "generation" else None,
         "created_at": s.created_at,
     }
 
@@ -41,6 +42,8 @@ def _from_doc(d: dict) -> Sketch:
         status=d.get("status", "active"), result_png=d["s3"]["result_png"], thumbnail=d["s3"]["thumbnail"],
         width=d["meta"]["width"], height=d["meta"]["height"], model=d["meta"]["model"],
         latency_ms=d["meta"]["latency_ms"], created_at=d["created_at"],
+        prompt=(d.get("generation") or {}).get("prompt"), style=(d.get("generation") or {}).get("style"),
+        custom_style=(d.get("generation") or {}).get("custom_style"),
     )
 
 
